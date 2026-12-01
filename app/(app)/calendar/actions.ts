@@ -6,7 +6,7 @@ import { requireAppSession } from '@/lib/auth/require-session';
 import { prisma } from '@/lib/prisma';
 import { canCreateCalendarEvent, canManageCalendarEvent } from '@/lib/calendar/calendarPermissions';
 import { createCalendarEventSchema } from '@/lib/calendar/calendarSchemas';
-import { Role, UserStatus } from '@/lib/generated/enums';
+import { Role, UserStatus, CalendarEventStatus } from '@/lib/generated/enums';
 import { calendarLocalDateTimeToUtc } from '@/lib/calendar/calendarDateUtils';
 
 export interface CalendarActionResult {
@@ -249,6 +249,73 @@ export async function updateCalendarEvent(
         return {
             success: false,
             message: 'Der Termin konnte nicht aktualisiert werden.',
+        };
+    }
+}
+
+export async function setCalendarEventCancellation(
+    eventId: string,
+    cancelled: boolean
+): Promise<CalendarActionResult> {
+    try {
+        const session = await requireAppSession();
+
+        if (session.user.status !== UserStatus.ACTIVE) {
+            return {
+                success: false,
+                message: 'Du darfst den Terminstatus nicht ändern.',
+            };
+        }
+
+        const existingEvent = await prisma.calendarEvent.findUnique({
+            where: { id: eventId },
+            include: {
+                department: {
+                    select: {
+                        archivedAt: true,
+                        memberships: {
+                            where: { userId: session.user.id },
+                            select: { role: true },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!existingEvent) {
+            return { success: false, message: 'Der Termin wurde nicht gefunden.' };
+        }
+
+        const canManage = canManageCalendarEvent(session.user, {
+            createdById: existingEvent.createdById,
+            visibility: existingEvent.visibility,
+            departmentArchivedAt: existingEvent.department.archivedAt,
+            departmentRole: existingEvent.department.memberships[0]?.role ?? null,
+        });
+
+        if (!canManage) {
+            return { success: false, message: 'Du darfst diesen Termin nicht verwalten.' };
+        }
+
+        await prisma.calendarEvent.update({
+            where: { id: eventId },
+            data: {
+                status: cancelled ? CalendarEventStatus.CANCELLED : CalendarEventStatus.SCHEDULED,
+            },
+        });
+
+        revalidatePath('/calendar');
+
+        return {
+            success: true,
+            message: cancelled ? 'Termin wurde abgesagt.' : 'Absage wurde zurückgenommen.',
+        };
+    } catch (error) {
+        console.error('Terminstatus konnte nicht geändert werden.', error);
+
+        return {
+            success: false,
+            message: 'Der Terminstatus konnte nicht geändert werden.',
         };
     }
 }

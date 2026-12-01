@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import { ConfirmationModal } from '@/components/mobiglas/ConfirmationModal';
 import { TerminalButton } from '@/components/mobiglas/TerminalButton';
 import { TerminalPanel } from '@/components/mobiglas/TerminalPanel';
-import { deleteCalendarEvent } from '../actions';
+import { deleteCalendarEvent, setCalendarEventCancellation } from '../actions';
+import type { CalendarEventStatus } from '@/lib/generated/enums';
 
 import type { CalendarEvent } from './CalendarMonthView';
 
@@ -15,6 +16,7 @@ interface CalendarEventDetailsProps {
     onEdit: () => void;
     onClose: () => void;
     onDeleted: () => void;
+    onStatusChanged: (status: CalendarEventStatus) => void;
 }
 
 function formatDate(value: string): string {
@@ -52,9 +54,37 @@ export function CalendarEventDetails({
     onEdit,
     onClose,
     onDeleted,
+    onStatusChanged,
 }: CalendarEventDetailsProps) {
     const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isStatusConfirmationOpen, setIsStatusConfirmationOpen] = useState(false);
+    const [isChangingStatus, setIsChangingStatus] = useState(false);
+
+    async function handleStatusChange() {
+        if (isChangingStatus) return;
+
+        const cancelled = event.status !== 'CANCELLED';
+        setIsChangingStatus(true);
+
+        try {
+            const result = await setCalendarEventCancellation(event.id, cancelled);
+
+            if (!result.success) {
+                toast.error(result.message);
+                return;
+            }
+
+            onStatusChanged(cancelled ? 'CANCELLED' : 'SCHEDULED');
+
+            setIsStatusConfirmationOpen(false);
+            toast.success(result.message);
+        } catch {
+            toast.error('Der Terminstatus konnte nicht geändert werden.');
+        } finally {
+            setIsChangingStatus(false);
+        }
+    }
 
     async function handleDelete() {
         if (isDeleting) return;
@@ -183,6 +213,17 @@ export function CalendarEventDetails({
                         <>
                             <TerminalButton
                                 type="button"
+                                variant="secondary"
+                                className="w-auto!"
+                                onClick={() => setIsStatusConfirmationOpen(true)}
+                            >
+                                {event.status === 'CANCELLED'
+                                    ? 'Absage zurücknehmen'
+                                    : 'Termin absagen'}
+                            </TerminalButton>
+
+                            <TerminalButton
+                                type="button"
                                 variant="danger"
                                 className="w-auto!"
                                 onClick={() => setIsDeleteConfirmationOpen(true)}
@@ -209,6 +250,19 @@ export function CalendarEventDetails({
                 message={`Möchtest du den Termin „${event.title}“ wirklich unwiderruflich löschen?`}
                 onConfirm={handleDelete}
                 onCancel={() => setIsDeleteConfirmationOpen(false)}
+            />
+
+            <ConfirmationModal
+                isOpen={isStatusConfirmationOpen}
+                title={event.status === 'CANCELLED' ? 'Absage zurücknehmen?' : 'Termin absagen?'}
+                message={
+                    event.status === 'CANCELLED'
+                        ? `Möchtest du die Absage für „${event.title}“ wirklich zurücknehmen?`
+                        : `Möchtest du „${event.title}“ wirklich absagen? Der Termin bleibt für alle bisher berechtigten Personen sichtbar.`
+                }
+                onConfirm={handleStatusChange}
+                onCancel={() => setIsStatusConfirmationOpen(false)}
+                isLoading={isChangingStatus}
             />
         </>
     );

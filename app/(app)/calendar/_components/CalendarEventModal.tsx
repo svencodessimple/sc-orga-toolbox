@@ -9,6 +9,7 @@ import type { CalendarEventDepartmentOption } from '@/lib/departments/department
 import { CalendarEventDetails } from './CalendarEventDetails';
 import { CalendarEventForm } from './CalendarEventForm';
 import { CalendarMonthView, type CalendarEvent } from './CalendarMonthView';
+import type { CalendarEventStatus } from '@/lib/generated/enums';
 
 interface CalendarEventModalProps {
     departments: CalendarEventDepartmentOption[];
@@ -58,6 +59,10 @@ export function CalendarEventModal({ departments, year, month, events }: Calenda
         }
 
         closeModal();
+    }
+
+    function handleEventStatusChanged(status: CalendarEventStatus) {
+        setSelectedEvent((current) => (current ? { ...current, status } : current));
     }
 
     useEffect(() => {
@@ -158,6 +163,7 @@ export function CalendarEventModal({ departments, year, month, events }: Calenda
                                         onEdit={openEditMode}
                                         onClose={closeModal}
                                         onDeleted={closeModal}
+                                        onStatusChanged={handleEventStatusChanged}
                                     />
                                 ) : (
                                     <CalendarEventForm
