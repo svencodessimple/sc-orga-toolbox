@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 
 import { TerminalButton } from '@/components/mobiglas/TerminalButton';
 import { TerminalInput } from '@/components/mobiglas/TerminalInput';
-import { ConfirmationModal } from '@/app/(app)/admin/_components/ConfirmationModal';
+import { ConfirmationModal } from '@/components/mobiglas/ConfirmationModal';
 
 import {
     assignDepartmentMember,

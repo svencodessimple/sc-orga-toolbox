@@ -3,7 +3,13 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 
 import type { DepartmentViewModel } from './departmentTypes';
-import { Role } from '@/lib/generated/browser';
+import { DepartmentRole, Role } from '@/lib/generated/browser';
+
+export interface CalendarEventDepartmentOption {
+    id: string;
+    name: string;
+    color: string;
+}
 
 export async function getDepartments(
     options: {
@@ -26,7 +32,10 @@ export async function getDepartments(
                 },
             },
             _count: {
-                select: { memberships: true },
+                select: {
+                    memberships: true,
+                    events: true,
+                },
             },
         },
         orderBy: { name: 'asc' },
@@ -40,6 +49,8 @@ export async function getDepartments(
         createdAt: department.createdAt,
         updatedAt: department.updatedAt,
         memberCount: department._count.memberships,
+        color: department.color,
+        eventCount: department._count.events,
         members: department.memberships
             .map((membership) => ({
                 userId: membership.userId,
@@ -86,7 +97,10 @@ export async function getDepartmentsForUser(
                 },
             },
             _count: {
-                select: { memberships: true },
+                select: {
+                    memberships: true,
+                    events: true,
+                },
             },
         },
         orderBy: { name: 'asc' },
@@ -100,6 +114,8 @@ export async function getDepartmentsForUser(
         createdAt: department.createdAt,
         updatedAt: department.updatedAt,
         memberCount: department._count.memberships,
+        color: department.color,
+        eventCount: department._count.events,
         members: department.memberships
             .map((membership) => ({
                 userId: membership.userId,
@@ -109,4 +125,33 @@ export async function getDepartmentsForUser(
             }))
             .sort((a, b) => a.sc_handle.localeCompare(b.sc_handle, 'de')),
     }));
+}
+
+export async function getDepartmentsForCalendarEventCreation(
+    userId: string,
+    role: Role
+): Promise<CalendarEventDepartmentOption[]> {
+    return prisma.department.findMany({
+        where: {
+            archivedAt: null,
+            ...(role === Role.ADMIN
+                ? {}
+                : {
+                      memberships: {
+                          some: {
+                              userId,
+                              role: DepartmentRole.MANAGER,
+                          },
+                      },
+                  }),
+        },
+        select: {
+            id: true,
+            name: true,
+            color: true,
+        },
+        orderBy: {
+            name: 'asc',
+        },
+    });
 }
