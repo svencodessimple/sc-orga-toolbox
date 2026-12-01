@@ -45,11 +45,18 @@ lint: ## Überprüft den Code mit ESLint
 
 check: ## Führt alle Qualitätsprüfungen aus
 	npm run lint
+	npm run test
 	npx tsc --noEmit
 	npx prisma validate
 
 format: ## Formatiert das gesamte Projekt mit Prettier
 	npx prettier --write .
+
+test: ## Führt alle Tests einmalig aus
+	npm test
+
+test-watch: ## Startet Tests im Watch-Modus
+	npm run test:watch
 
 # ---------------------------------------------------------------------------
 # Production – Validierung und Deployment
