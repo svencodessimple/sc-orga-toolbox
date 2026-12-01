@@ -199,48 +199,52 @@ export function CalendarEventDetails({
                     )}
                 </dl>
 
-                <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-line pt-4">
-                    <TerminalButton
-                        type="button"
-                        variant="secondary"
-                        className="w-auto!"
-                        onClick={onClose}
-                    >
-                        Schließen
-                    </TerminalButton>
+                <div className="mt-6 space-y-3 border-t border-line pt-4">
+                    <div className="grid grid-cols-2 gap-3">
+                        <TerminalButton
+                            type="button"
+                            variant="secondary"
+                            className="w-full"
+                            onClick={onClose}
+                        >
+                            Schließen
+                        </TerminalButton>
 
-                    {event.canManage && (
-                        <>
-                            <TerminalButton
-                                type="button"
-                                variant="secondary"
-                                className="w-auto!"
-                                onClick={() => setIsStatusConfirmationOpen(true)}
-                            >
-                                {event.status === 'CANCELLED'
-                                    ? 'Absage zurücknehmen'
-                                    : 'Termin absagen'}
-                            </TerminalButton>
-
-                            <TerminalButton
-                                type="button"
-                                variant="danger"
-                                className="w-auto!"
-                                onClick={() => setIsDeleteConfirmationOpen(true)}
-                            >
-                                Termin löschen
-                            </TerminalButton>
-
+                        {event.canManage ? (
                             <TerminalButton
                                 type="button"
                                 variant="primary"
-                                className="w-auto!"
+                                className="w-full"
                                 onClick={onEdit}
                             >
-                                Termin bearbeiten
+                                Bearbeiten
                             </TerminalButton>
-                        </>
-                    )}
+                        ) : (
+                            <div />
+                        )}
+
+                        {event.canManage && (
+                            <>
+                                <TerminalButton
+                                    type="button"
+                                    variant="secondary"
+                                    className="w-full"
+                                    onClick={() => setIsStatusConfirmationOpen(true)}
+                                >
+                                    {event.status === 'CANCELLED' ? 'Reaktivieren' : 'Absagen'}
+                                </TerminalButton>
+
+                                <TerminalButton
+                                    type="button"
+                                    variant="danger"
+                                    className="w-full"
+                                    onClick={() => setIsDeleteConfirmationOpen(true)}
+                                >
+                                    Löschen
+                                </TerminalButton>
+                            </>
+                        )}
+                    </div>
                 </div>
             </TerminalPanel>
 
