@@ -93,7 +93,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                 </p>
 
                 <h1 className="mt-3 font-display text-3xl uppercase tracking-[0.06em] text-text md:text-4xl">
-                    Organisationskalender
+                    Kalender
                 </h1>
 
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-text-dim">
