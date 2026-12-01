@@ -1,4 +1,5 @@
 interface TerminalButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    ref?: React.Ref<HTMLButtonElement>;
     variant?: 'primary' | 'secondary' | 'danger';
 }
 
@@ -9,9 +10,10 @@ const variantClass: Record<NonNullable<TerminalButtonProps['variant']>, string> 
 };
 
 export function TerminalButton({
+    ref = null,
     variant = 'primary',
     className = '',
     ...props
 }: TerminalButtonProps) {
-    return <button className={`${variantClass[variant]} ${className}`} {...props} />;
+    return <button ref={ref} className={`${variantClass[variant]} ${className}`} {...props} />;
 }

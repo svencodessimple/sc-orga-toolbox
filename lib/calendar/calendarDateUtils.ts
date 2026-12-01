@@ -50,6 +50,46 @@ function zonedDateTimeToUtc(
     return new Date(result);
 }
 
+export function calendarLocalDateTimeToUtc(value: string): Date {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+
+    if (!match) {
+        throw new Error('Ungültiges Datum oder Uhrzeitformat.');
+    }
+
+    const [, year, month, day, hour, minute] = match.map(Number);
+
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() + 1 !== month ||
+        date.getUTCDate() !== day ||
+        hour > 23 ||
+        minute > 59
+    ) {
+        throw new Error('Ungültiges Datum oder Uhrzeitformat.');
+    }
+
+    const result = zonedDateTimeToUtc(year, month, day, hour, minute);
+
+    const formatter = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: ORGANIZATION_TIMEZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    });
+
+    if (formatter.format(result).replace(' ', 'T') !== value) {
+        throw new Error('Diese Uhrzeit existiert aufgrund der Zeitumstellung nicht.');
+    }
+
+    return result;
+}
+
 /**
  * Liefert den Monatszeitraum für den Kalender.
  *
@@ -72,5 +112,44 @@ export function getCalendarMonthRange(year: number, month: number): CalendarDate
         endAt,
         startDate: new Date(Date.UTC(year, month - 1, 1)),
         endDate: new Date(Date.UTC(nextYear, nextMonthNumber - 1, 1)),
+    };
+}
+
+export function getCalendarGridRange(year: number, month: number): CalendarDateRange {
+    const firstDay = new Date(Date.UTC(year, month - 1, 1));
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+    // Montag = 0, Sonntag = 6
+    const offset = (firstDay.getUTCDay() + 6) % 7;
+
+    // Immer vollständige Kalenderwochen anzeigen
+    const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+
+    const startDate = new Date(Date.UTC(year, month - 1, 1 - offset));
+
+    const endDate = new Date(startDate);
+    endDate.setUTCDate(startDate.getUTCDate() + totalCells);
+
+    const startAt = zonedDateTimeToUtc(
+        startDate.getUTCFullYear(),
+        startDate.getUTCMonth() + 1,
+        startDate.getUTCDate(),
+        0,
+        0
+    );
+
+    const endAt = zonedDateTimeToUtc(
+        endDate.getUTCFullYear(),
+        endDate.getUTCMonth() + 1,
+        endDate.getUTCDate(),
+        0,
+        0
+    );
+
+    return {
+        startAt,
+        endAt,
+        startDate,
+        endDate,
     };
 }

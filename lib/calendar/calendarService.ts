@@ -5,6 +5,7 @@ import { Prisma } from '@/lib/generated/client';
 import { prisma } from '@/lib/prisma';
 
 import type { CalendarUserContext } from './calendarPermissions';
+import { canManageCalendarEvent } from './calendarPermissions';
 
 interface CalendarDateRange {
     startAt: Date;
@@ -83,6 +84,10 @@ export async function getCalendarEvents(user: CalendarUserContext, range: Calend
                     name: true,
                     color: true,
                     archivedAt: true,
+                    memberships: {
+                        where: { userId: user.id },
+                        select: { role: true },
+                    },
                 },
             },
             createdBy: {
@@ -94,10 +99,20 @@ export async function getCalendarEvents(user: CalendarUserContext, range: Calend
         },
     });
 
-    return events.sort((a, b) => {
-        const aStart = a.isAllDay ? a.startDate : a.startAt;
-        const bStart = b.isAllDay ? b.startDate : b.startAt;
+    return events
+        .sort((a, b) => {
+            const aStart = a.isAllDay ? a.startDate : a.startAt;
+            const bStart = b.isAllDay ? b.startDate : b.startAt;
 
-        return (aStart?.getTime() ?? 0) - (bStart?.getTime() ?? 0);
-    });
+            return (aStart?.getTime() ?? 0) - (bStart?.getTime() ?? 0);
+        })
+        .map((event) => ({
+            ...event,
+            canManage: canManageCalendarEvent(user, {
+                createdById: event.createdById,
+                visibility: event.visibility,
+                departmentArchivedAt: event.department.archivedAt,
+                departmentRole: event.department.memberships[0]?.role ?? null,
+            }),
+        }));
 }

@@ -3,7 +3,13 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 
 import type { DepartmentViewModel } from './departmentTypes';
-import { Role } from '@/lib/generated/browser';
+import { DepartmentRole, Role } from '@/lib/generated/browser';
+
+export interface CalendarEventDepartmentOption {
+    id: string;
+    name: string;
+    color: string;
+}
 
 export async function getDepartments(
     options: {
@@ -119,4 +125,33 @@ export async function getDepartmentsForUser(
             }))
             .sort((a, b) => a.sc_handle.localeCompare(b.sc_handle, 'de')),
     }));
+}
+
+export async function getDepartmentsForCalendarEventCreation(
+    userId: string,
+    role: Role
+): Promise<CalendarEventDepartmentOption[]> {
+    return prisma.department.findMany({
+        where: {
+            archivedAt: null,
+            ...(role === Role.ADMIN
+                ? {}
+                : {
+                      memberships: {
+                          some: {
+                              userId,
+                              role: DepartmentRole.MANAGER,
+                          },
+                      },
+                  }),
+        },
+        select: {
+            id: true,
+            name: true,
+            color: true,
+        },
+        orderBy: {
+            name: 'asc',
+        },
+    });
 }
