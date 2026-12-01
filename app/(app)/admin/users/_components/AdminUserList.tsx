@@ -7,7 +7,7 @@ import type { AdminUser } from '../adminTypes';
 import { useAdminUserActions } from '../useAdminUserActions';
 import { AdminUserCard } from './AdminUserCard';
 import { AdminUserTable } from './AdminUserTable';
-import { ConfirmationModal } from '../../_components/ConfirmationModal';
+import { ConfirmationModal } from '@/components/mobiglas/ConfirmationModal';
 
 interface AdminUserListProps {
     users: AdminUser[];

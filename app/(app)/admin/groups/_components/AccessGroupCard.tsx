@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { TerminalPanel } from '@/components/mobiglas/TerminalPanel';
 import type { AccessGroupViewModel } from '@/lib/access-groups/accessGroupTypes';
 
-import { ConfirmationModal } from '../../_components/ConfirmationModal';
+import { ConfirmationModal } from '@/components/mobiglas/ConfirmationModal';
 import {
     archiveAccessGroup,
     deleteAccessGroup,

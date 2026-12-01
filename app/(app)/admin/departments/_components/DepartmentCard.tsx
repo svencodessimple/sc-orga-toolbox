@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
-import { ConfirmationModal } from '@/app/(app)/admin/_components/ConfirmationModal';
+import { ConfirmationModal } from '@/components/mobiglas/ConfirmationModal';
 import { TerminalPanel } from '@/components/mobiglas/TerminalPanel';
 import type { DepartmentViewModel } from '@/lib/departments/departmentTypes';
 
