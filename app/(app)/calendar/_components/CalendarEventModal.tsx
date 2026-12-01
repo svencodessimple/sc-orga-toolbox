@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { TerminalButton } from '@/components/mobiglas/TerminalButton';
@@ -22,11 +22,43 @@ export function CalendarEventModal({ departments, year, month, events }: Calenda
     const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
     const [isCreateMode, setIsCreateMode] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
+    const [hiddenDepartmentIds, setHiddenDepartmentIds] = useState<string[]>([]);
 
     const modalRef = useRef<HTMLDivElement>(null);
     const activeElementRef = useRef<HTMLElement | null>(null);
 
     const isOpen = isCreateMode || selectedEvent !== null;
+
+    const filterDepartments = useMemo(() => {
+        const uniqueDepartments = new Map<string, CalendarEventDepartmentOption>();
+
+        events.forEach((event) => {
+            uniqueDepartments.set(event.department.id, event.department);
+        });
+
+        return Array.from(uniqueDepartments.values()).sort((a, b) =>
+            a.name.localeCompare(b.name, 'de')
+        );
+    }, [events]);
+
+    const hiddenDepartmentCount = filterDepartments.filter((department) =>
+        hiddenDepartmentIds.includes(department.id)
+    ).length;
+
+    const visibleEvents = useMemo(
+        () => events.filter((event) => !hiddenDepartmentIds.includes(event.department.id)),
+        [events, hiddenDepartmentIds]
+    );
+
+    function toggleDepartment(departmentId: string, isVisible: boolean) {
+        setHiddenDepartmentIds((current) =>
+            isVisible ? current.filter((id) => id !== departmentId) : [...current, departmentId]
+        );
+    }
+
+    function showAllDepartments() {
+        setHiddenDepartmentIds([]);
+    }
 
     function openCreateModal() {
         activeElementRef.current = document.activeElement as HTMLElement | null;
@@ -112,10 +144,81 @@ export function CalendarEventModal({ departments, year, month, events }: Calenda
 
     return (
         <>
+            <details className="mb-4 border border-line bg-panel/40">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-panel-alt [&::-webkit-details-marker]:hidden">
+                    <span className="flex items-center gap-3">
+                        <span className="font-display text-sm uppercase tracking-wider text-text">
+                            Filter
+                        </span>
+                    </span>
+
+                    <span
+                        aria-hidden="true"
+                        className="text-text-dim transition-transform duration-200 [&_details[open]_&]:rotate-180"
+                    >
+                        ▼
+                    </span>
+                </summary>
+
+                <div className="space-y-3 border-t border-line px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h3 className="font-mono text-xs uppercase tracking-wider text-text-dim">
+                            Abteilungen
+                        </h3>
+
+                        {hiddenDepartmentCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={showAllDepartments}
+                                className="font-mono text-xs uppercase text-cyan transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-cyan cursor-pointer"
+                            >
+                                Alle anzeigen
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-x-6 gap-y-3">
+                        {filterDepartments.length === 0 && (
+                            <p className="font-mono text-xs text-text-dim">
+                                Keine Abteilungen mit Terminen in diesem Monat.
+                            </p>
+                        )}
+
+                        {filterDepartments.map((department) => {
+                            const isVisible = !hiddenDepartmentIds.includes(department.id);
+
+                            return (
+                                <label
+                                    key={department.id}
+                                    className="flex cursor-pointer items-center gap-2 font-mono text-xs text-text-dim transition-colors hover:text-text"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={isVisible}
+                                        onChange={(event) =>
+                                            toggleDepartment(department.id, event.target.checked)
+                                        }
+                                        className="size-4 accent-cyan"
+                                    />
+
+                                    <span
+                                        aria-hidden="true"
+                                        className="size-2 shrink-0 rounded-full"
+                                        style={{ backgroundColor: department.color }}
+                                    />
+
+                                    <span>{department.name}</span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                </div>
+            </details>
+
             <CalendarMonthView
                 year={year}
                 month={month}
-                events={events}
+                events={visibleEvents}
                 onEventClick={openDetailsModal}
             />
 
