@@ -143,9 +143,9 @@ export async function updateCalendarEvent(
     eventId: string,
     input: unknown
 ): Promise<CalendarActionResult> {
-    try {
-        const session = await requireAppSession();
+    const session = await requireAppSession();
 
+    try {
         if (session.user.status !== UserStatus.ACTIVE) {
             return {
                 success: false,
@@ -257,9 +257,9 @@ export async function setCalendarEventCancellation(
     eventId: string,
     cancelled: boolean
 ): Promise<CalendarActionResult> {
-    try {
-        const session = await requireAppSession();
+    const session = await requireAppSession();
 
+    try {
         if (session.user.status !== UserStatus.ACTIVE) {
             return {
                 success: false,
@@ -321,9 +321,9 @@ export async function setCalendarEventCancellation(
 }
 
 export async function deleteCalendarEvent(eventId: string): Promise<CalendarActionResult> {
-    try {
-        const session = await requireAppSession();
+    const session = await requireAppSession();
 
+    try {
         if (session.user.status !== UserStatus.ACTIVE) {
             return {
                 success: false,
